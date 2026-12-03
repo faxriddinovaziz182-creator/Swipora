@@ -6,7 +6,7 @@
 <style>
 :root{--bg:#10131c;--fg:#f4f6fb;--hot:#ff5c7a;color-scheme:dark}
 html,body{height:100%}body{background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;overflow:hidden}
-#feed{height:100%;max-width:430px;margin:auto;overflow-y:auto;scroll-snap-type:y mandatory}
+#feed{height:calc(100% - 72px);max-width:430px;margin:auto;overflow-y:auto;scroll-snap-type:y mandatory}
 .v{height:100%;scroll-snap-align:start;position:relative;display:flex;align-items:flex-end;overflow:hidden}
 .v video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .t{position:relative;padding:20px 90px 32px 16px;text-shadow:0 1px 6px #000}
@@ -20,9 +20,20 @@ header{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;display:fl
 #f{position:absolute;opacity:0;width:1px}label:focus-within{outline:2px solid var(--hot)}
 #sheet{position:fixed;left:0;right:0;bottom:0;max-width:430px;margin:auto;height:55%;background:var(--bg);border-top:1px solid #ffffff40;border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding:12px;box-sizing:border-box;z-index:3}
 #list{flex:1;overflow:auto;overflow-wrap:anywhere}#form{display:flex;gap:8px}input.c{flex:1;min-width:0}
+nav{height:72px;max-width:430px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px 6px 10px;box-sizing:border-box}
+nav button,nav label{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:0;font-size:11px;border:0;background:none;border-radius:18px}
+nav i{font-style:normal;font-size:22px;line-height:1.2}nav label{background:var(--hot)}nav button[aria-pressed=true]{background:#ffffff1f}
+#page{position:fixed;inset:0 0 72px;max-width:430px;margin:auto;background:var(--bg);padding:24px 16px;overflow:auto;z-index:2}#page input{width:100%;box-sizing:border-box}#page button{display:block;width:100%;margin-top:8px;text-align:left}
 </style>
-<header><b>Swipora</b><label>+ Video<input id="f" type="file" accept="video/*"></label></header>
 <main id="feed"></main>
+<nav>
+<button type="button" data-p="home" aria-pressed="true"><i>🏠</i>Lenta</button>
+<button type="button" data-p="search"><i>🔍</i>Qidiruv</button>
+<label><i>＋</i>Yuklash<input id="f" type="file" accept="video/*"></label>
+<button type="button" data-p="msg"><i>✉️</i>Xabarlar</button>
+<button type="button" data-p="me"><i>👤</i>Profil</button>
+</nav>
+<section id="page" hidden></section>
 <div id="sheet" hidden><button id="x" type="button">Yopish ✕</button><div id="list"></div><form id="form"><input class="c" id="msg" placeholder="Izoh yozing" maxlength="300" aria-label="Izoh"><button>Yuborish</button></form></div>
 <script>
 const $=i=>document.getElementById(i),feed=$('feed'),follows={};let cur;
@@ -48,5 +59,14 @@ $('form').onsubmit=e=>{e.preventDefault();const m=$('msg').value.trim();if(!m)re
 add('swipora','Namuna: pastga suring','linear-gradient(160deg,#243b6b,#c4586c)');
 add('namuna_bekat','Namuna: bu yerda video bo\'ladi','linear-gradient(200deg,#7a4a12,#1d3b3a)');
 add('swipora','Namuna: o\'z videongizni qo\'shing','linear-gradient(140deg,#3d2465,#0f6a73)');
-$('f').onchange=e=>{const f=e.target.files[0];if(f)add('siz',f.name,'#000',URL.createObjectURL(f),true).scrollIntoView();e.target.value=''};
+const page=$('page');
+function go(p){$('sheet').hidden=true;document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p));page.hidden=p==='home';page.replaceChildren();
+ feed.querySelectorAll('video').forEach(v=>{io.unobserve(v.parentNode);v.pause();if(p==='home')io.observe(v.parentNode)});
+ if(p==='search'){const q=el('input','','c'),r=el('div');q.placeholder='Nom yoki foydalanuvchi';q.ariaLabel='Qidiruv';
+  q.oninput=()=>r.replaceChildren(...[...feed.children].filter(s=>s.querySelector('.t').textContent.toLowerCase().includes(q.value.toLowerCase())).map(s=>{const b=el('button',s.querySelector('h2').textContent);b.type='button';b.onclick=()=>{go('home');s.scrollIntoView()};return b}));
+  page.append(el('h2','Qidiruv'),q,r);q.oninput()}
+ if(p==='msg')page.append(el('h2','Xabarlar'),el('p','Tez orada. Xabar yuborish uchun server kerak.'));
+ if(p==='me')page.append(el('h2','Profil'),el('p','Yuklangan videolar: '+feed.querySelectorAll('video').length),el('p','Obunalar: '+Object.values(follows).filter(Boolean).length),el('p','Sinov versiyasi: ilova yopilsa, hammasi o\'chadi.'))}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>go(b.dataset.p));
+$('f').onchange=e=>{go('home');const f=e.target.files[0];if(f)add('siz',f.name,'#000',URL.createObjectURL(f),true).scrollIntoView();e.target.value=''};
 </script>
