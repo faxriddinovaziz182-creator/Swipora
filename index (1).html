@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}</style>
+<title>Swipora</title>
+<style>
+:root{--bg:#10131c;--fg:#f4f6fb;--hot:#ff5c7a;color-scheme:dark}
+html,body{height:100%}body{background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;overflow:hidden}
+#feed{height:100%;max-width:430px;margin:auto;overflow-y:auto;scroll-snap-type:y mandatory}
+.v{height:100%;scroll-snap-align:start;position:relative;display:flex;align-items:flex-end;overflow:hidden}
+.v video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.t{position:relative;padding:20px 90px 32px 16px;text-shadow:0 1px 6px #000}
+.t h2{margin:8px 0 0;font-size:18px}.who{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.a{position:absolute;right:10px;bottom:28px;display:grid;gap:10px;width:68px}
+button,label,input.c{font:inherit;color:var(--fg);background:#10131ccc;border:1px solid #ffffff40;border-radius:22px;padding:8px 10px;cursor:pointer}
+.a button{font-size:20px;line-height:1.2}.a small{display:block;font-size:11px}
+button[aria-pressed=true]{background:var(--hot)}
+[hidden]{display:none!important}
+header{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;justify-content:space-between;align-items:center;max-width:430px;margin:auto;padding:12px 16px;z-index:2}
+#f{position:absolute;opacity:0;width:1px}label:focus-within{outline:2px solid var(--hot)}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-width:430px;margin:auto;height:55%;background:var(--bg);border-top:1px solid #ffffff40;border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding:12px;box-sizing:border-box;z-index:3}
+#list{flex:1;overflow:auto;overflow-wrap:anywhere}#form{display:flex;gap:8px}input.c{flex:1;min-width:0}
+</style>
+<header><b>Swipora</b><label>+ Video<input id="f" type="file" accept="video/*"></label></header>
+<main id="feed"></main>
+<div id="sheet" hidden><button id="x" type="button">Yopish ✕</button><div id="list"></div><form id="form"><input class="c" id="msg" placeholder="Izoh yozing" maxlength="300" aria-label="Izoh"><button>Yuborish</button></form></div>
+<script>
+const $=i=>document.getElementById(i),feed=$('feed'),follows={};let cur;
+const el=(t,txt,c)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(c)e.className=c;return e};
+const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target.querySelector('video');if(v)e.isIntersecting?v.play().catch(()=>{}):v.pause()}),{threshold:.6});
+function btn(icon,label){const b=el('button');b.type='button';b.ariaLabel=label;const n=el('small',label);b.append(icon,n);b.n=n;return b}
+function toggle(b,label){let on=false;b.setAttribute('aria-pressed',false);b.onclick=()=>{on=!on;b.setAttribute('aria-pressed',on);b.n.textContent=on?'1':label}}
+function show(){$('list').replaceChildren(...(cur.c.length?cur.c.map(x=>el('p','Siz: '+x)):[el('p','Hali izoh yo\'q.')]))}
+function add(user,title,bg,src,first){
+ const s=el('section','','v');s.style.background=bg;
+ if(src){const v=el('video');Object.assign(v,{src,loop:true,muted:true,playsInline:true});v.onclick=()=>v.muted=!v.muted;s.append(v)}
+ const t=el('div','','t'),who=el('div','','who'),f=el('button','Follow');f.type='button';f.dataset.u=user;
+ f.onclick=()=>{follows[user]=!follows[user];document.querySelectorAll('[data-u]').forEach(b=>{const on=!!follows[b.dataset.u];b.textContent=on?'Obuna bo\'lindi':'Follow';b.setAttribute('aria-pressed',on)})};
+ if(follows[user]){f.textContent='Obuna bo\'lindi';f.setAttribute('aria-pressed',true)}
+ who.append(el('b','@'+user),f);t.append(who,el('h2',title));
+ const a=el('div','','a'),like=btn('♥','Layk'),com=btn('💬','Izoh'),rep=btn('🔁','Repost'),sh=btn('➤','Ulashish');
+ toggle(like,'Layk');toggle(rep,'Repost');
+ const data={c:[],b:com};com.onclick=()=>{cur=data;show();$('sheet').hidden=false};
+ sh.onclick=()=>{const u='https://t.me/Swiporabot';window.open('https://t.me/share/url?url='+encodeURIComponent(u)+'&text='+encodeURIComponent(title),'_blank')};
+ a.append(like,com,rep,sh);s.append(t,a);first?feed.prepend(s):feed.append(s);io.observe(s);return s}
+$('x').onclick=()=>$('sheet').hidden=true;
+$('form').onsubmit=e=>{e.preventDefault();const m=$('msg').value.trim();if(!m)return;cur.c.push(m);cur.b.n.textContent=cur.c.length;$('msg').value='';show()};
+add('swipora','Namuna: pastga suring','linear-gradient(160deg,#243b6b,#c4586c)');
+add('namuna_bekat','Namuna: bu yerda video bo\'ladi','linear-gradient(200deg,#7a4a12,#1d3b3a)');
+add('swipora','Namuna: o\'z videongizni qo\'shing','linear-gradient(140deg,#3d2465,#0f6a73)');
+$('f').onchange=e=>{const f=e.target.files[0];if(f)add('siz',f.name,'#000',URL.createObjectURL(f),true).scrollIntoView();e.target.value=''};
+</script>
